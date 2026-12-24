@@ -5,11 +5,8 @@ const { app, BrowserWindow, Menu, shell } = require('electron');
 const path = require('node:path');
 
 app.setName('CrimsonFinance');
-
-// Uma instância só: duas janelas escrevendo no mesmo banco causariam conflito.
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-}
+// Pasta de dados fixa (%APPDATA%\CrimsonFinance), independente do nome do pacote.
+app.setPath('userData', path.join(app.getPath('appData'), 'CrimsonFinance'));
 
 let win = null;
 
@@ -49,6 +46,12 @@ app.on('second-instance', () => {
   }
 });
 
-Menu.setApplicationMenu(null);
-app.whenReady().then(createWindow);
-app.on('window-all-closed', () => app.quit());
+// Uma instância só: duas janelas escrevendo no mesmo banco causariam conflito.
+// A segunda instância sai na hora, sem chegar a criar janela; a primeira vem para a frente.
+if (!app.requestSingleInstanceLock()) {
+  app.exit(0);
+} else {
+  Menu.setApplicationMenu(null);
+  app.whenReady().then(createWindow);
+  app.on('window-all-closed', () => app.quit());
+}

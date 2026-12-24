@@ -120,8 +120,11 @@ export const expenseRoutes: FastifyPluginAsyncZod = async (app) => {
         const moneyChanged = next.amountCents !== cur.amountCents || next.date !== cur.date || next.method !== cur.method;
         if (moneyChanged) await assertNotPaid(tx, userId, [cur.invoiceMonth], (m) => `Este gasto está na fatura de ${m}, que já foi paga.`);
 
+        // Só recalcula a fatura se data ou método mudaram. Editar descrição, valor ou categoria
+        // não pode mover o gasto para outra fatura (o dia de fechamento pode ter mudado desde a compra).
         const user = await getUser(tx, userId);
-        const invoiceMonth = next.method === 'credito' ? invoiceMonthFor(next.date, user.closingDay) : null;
+        const timingChanged = next.date !== cur.date || next.method !== cur.method;
+        const invoiceMonth = next.method !== 'credito' ? null : timingChanged ? invoiceMonthFor(next.date, user.closingDay) : cur.invoiceMonth;
         if (invoiceMonth !== cur.invoiceMonth) await assertNotPaid(tx, userId, [invoiceMonth], (m) => `A fatura de ${m} já foi paga.`);
 
         const rows = await tx

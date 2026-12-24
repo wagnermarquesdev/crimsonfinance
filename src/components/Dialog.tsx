@@ -55,7 +55,11 @@ export function DialogHost() {
   useEffect(() => {
     open = (p) => {
       setTyped('');
-      setPending(p);
+      setPending((prev) => {
+        // Se já havia um diálogo aberto, ele conta como cancelado: nenhuma ação fica esperando para sempre.
+        prev?.resolve(false);
+        return p;
+      });
     };
     return () => {
       open = null;

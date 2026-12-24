@@ -6,7 +6,9 @@ import swagger from '@fastify/swagger';
 import swaggerUi from '@fastify/swagger-ui';
 import { jsonSchemaTransform, serializerCompiler, validatorCompiler, type ZodTypeProvider } from 'fastify-type-provider-zod';
 import type { ScryptOptions } from 'node:crypto';
+import { eq } from 'drizzle-orm';
 import type { DB } from './db/client.js';
+import { users } from './db/schema.js';
 import { HttpError } from './lib/errors.js';
 import { authRoutes } from './routes/auth.js';
 import { meRoutes } from './routes/me.js';
@@ -44,7 +46,7 @@ declare module '@fastify/jwt' {
 }
 
 export async function buildApp(deps: AppDeps) {
-  const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 5 * 1024 * 1024, trustProxy: deps.trustProxy ?? false }).withTypeProvider<ZodTypeProvider>();
+  const app = Fastify({ logger: deps.logger ?? false, bodyLimit: 16 * 1024 * 1024 /* comporta os 50 mil gastos da sincronização */, trustProxy: deps.trustProxy ?? false }).withTypeProvider<ZodTypeProvider>();
   app.setValidatorCompiler(validatorCompiler);
   app.setSerializerCompiler(serializerCompiler);
   app.decorate('deps', deps);
@@ -63,6 +65,9 @@ export async function buildApp(deps: AppDeps) {
     } catch {
       throw new HttpError(401, 'Sessão inválida ou expirada.');
     }
+    // O token pode ser válido mas a conta ter sido excluída: corta o acesso na hora.
+    const [exists] = await deps.db.select({ id: users.id }).from(users).where(eq(users.id, req.user.sub));
+    if (!exists) throw new HttpError(401, 'Conta não encontrada.');
   });
 
   await app.register(swagger, {

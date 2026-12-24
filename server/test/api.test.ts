@@ -164,6 +164,45 @@ describe('gastos, parcelas e faturas', () => {
   });
 });
 
+describe('regressões', () => {
+  it('editar só a descrição não move o gasto de fatura, mesmo após mudar o fechamento', async () => {
+    const u = await newUser();
+    const [e] = (await call('POST', '/expenses', u.token, { description: 'Jantar', amountCents: 5000, date: '2026-12-20', method: 'credito', categoryId: u.cat('Lazer') })).body;
+    expect(e.invoiceMonth).toBe('2026-12');
+    await call('PATCH', '/me/settings', u.token, { closingDay: 10 });
+
+    const [ed] = (await call('PATCH', `/expenses/${e.id}`, u.token, { description: 'Jantar de aniversário', amountCents: 6000 })).body;
+    expect(ed.invoiceMonth).toBe('2026-12');
+
+    // Mudar a data, sim, recalcula com o fechamento atual (dia 10).
+    const [moved] = (await call('PATCH', `/expenses/${e.id}`, u.token, { date: '2026-12-21' })).body;
+    expect(moved.invoiceMonth).toBe('2027-01');
+  });
+
+  it('editar a descrição funciona mesmo se a fatura "recalculada" estivesse paga', async () => {
+    const u = await newUser();
+    const [e] = (await call('POST', '/expenses', u.token, { description: 'Livro', amountCents: 4000, date: '2026-12-20', method: 'credito', categoryId: u.cat('Educação') })).body;
+    await call('POST', '/expenses', u.token, { description: 'Outro', amountCents: 100, date: '2026-12-30', method: 'credito', categoryId: u.cat('Educação') });
+    await call('PATCH', '/me/settings', u.token, { closingDay: 10 });
+    expect((await call('POST', '/invoices/2027-01/pay', u.token)).status).toBe(201);
+    expect((await call('PATCH', `/expenses/${e.id}`, u.token, { description: 'Livro de C#' })).status).toBe(200);
+  });
+
+  it('token de conta excluída é recusado com 401 em todas as rotas (sem erro 500)', async () => {
+    const u = await newUser();
+    await call('DELETE', '/me', u.token, { password: 'senha-forte-123' });
+    for (const [m, url, body] of [
+      ['PATCH', '/me/settings', { closingDay: 5 }],
+      ['GET', '/invoices', undefined],
+      ['GET', '/sync', undefined],
+      ['POST', '/categories', { name: 'X' }],
+      ['GET', '/summary?month=2026-12', undefined],
+    ] as const) {
+      expect((await call(m, url, u.token, body)).status, `${m} ${url}`).toBe(401);
+    }
+  });
+});
+
 describe('sincronização', () => {
   const backup = {
     app: 'crimsonfinance',

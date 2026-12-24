@@ -1,9 +1,12 @@
 // Mesmas regras do front-end (src/lib/dates.ts e installments.ts).
 const pad = (n: number) => String(n).padStart(2, '0');
 
-export function todayISO(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+/**
+ * "Hoje" no fuso do app (padrão: horário de Brasília), não no do servidor.
+ * Servidores na nuvem rodam em UTC: às 22h no Brasil já é o dia seguinte lá.
+ */
+export function todayISO(timeZone = process.env.APP_TIMEZONE || 'America/Sao_Paulo', now = new Date()): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(now);
 }
 
 export function isValidDate(s: string): boolean {

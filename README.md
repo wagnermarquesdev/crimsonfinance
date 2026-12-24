@@ -140,7 +140,8 @@ O CrimsonFinance também roda como programa de computador, com [Electron](https:
 
 | Comando | O que faz |
 | --- | --- |
-| `npm run desktop` | Abre o app numa janela própria (para testar).
+| `npm run desktop` | Abre o app numa janela própria (para testar). |
+| `npm run dist:win` | Gera a pasta `release/CrimsonFinance-win32-x64/` com o `CrimsonFinance.exe`. |
 
 No app desktop, os dados ficam em `%APPDATA%\CrimsonFinance`, separados dos dados da versão web. Use Exportar/Importar backup para levar seus lançamentos de uma versão para a outra.
 
@@ -159,4 +160,4 @@ O projeto está pronto para publicação gratuita:
 
 ## 📄 Licença
 
-MIT © Wagner Marques • Crimson Genesis Studio
+MIT © Wagner Marques

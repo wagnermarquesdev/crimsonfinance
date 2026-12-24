@@ -43,7 +43,9 @@ export default function EditModal({ target, data, onClose }: { target: EditTarge
     }
 
     const oldInvoice = expense!.invoiceMonth;
-    const newInvoice = method === 'credito' ? invoiceMonthFor(date, data.closingDay) : undefined;
+    // Só recalcula a fatura se data ou método mudaram (o dia de fechamento pode ter mudado desde a compra).
+    const timingChanged = date !== item.date || method !== expense!.method;
+    const newInvoice = method !== 'credito' ? undefined : timingChanged ? invoiceMonthFor(date, data.closingDay) : oldInvoice;
     const moneyChanged = cents !== item.amountCents || date !== item.date || method !== expense!.method;
     if (moneyChanged && oldInvoice && paid.has(oldInvoice)) {
       return setError(`Este gasto está na fatura de ${monthLabel(oldInvoice)}, que já foi paga. Só dá para mudar descrição e categoria.`);
