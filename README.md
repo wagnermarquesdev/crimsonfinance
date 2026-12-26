@@ -16,10 +16,10 @@ O app é **offline-first**: os dados ficam no próprio navegador via **IndexedDB
 ```
 ┌──────────────────────────┐        HTTPS + JWT        ┌─────────────────────────┐      ┌──────────────┐
 │  App (React + TS)        │ ───────────────────────▶ │  API (Fastify + TS)      │ ───▶ │  PostgreSQL   │
-│  Web · Desktop (Electron)│   /auth  /sync  /summary  │  Zod · Drizzle · scrypt │      │  (Neon)       │
+│  Web · Desktop · Android │   /auth  /sync  /summary  │  Zod · Drizzle · scrypt │      │  (Neon)       │
 │  IndexedDB (offline)     │ ◀─────────────────────── │  Render                 │      └──────────────┘
 └──────────────────────────┘                           └─────────────────────────┘
-         src/  ·  electron/                                    server/
+   src/ · electron/ · android/                                 server/
 ```
 
 ---
@@ -60,6 +60,7 @@ O app é **offline-first**: os dados ficam no próprio navegador via **IndexedDB
 - [Dexie](https://dexie.org/) + `dexie-react-hooks` (IndexedDB reativo)
 - [Recharts](https://recharts.org/)
 - [Electron](https://www.electronjs.org/) (app desktop para Windows)
+- [Capacitor](https://capacitorjs.com/) (app Android)
 - **Back-end:** Node.js, [Fastify](https://fastify.dev/), PostgreSQL, [Drizzle ORM](https://orm.drizzle.team/), [Zod](https://zod.dev/), JWT. Veja o [README da API](server/README.md).
 - **Testes:** [Vitest](https://vitest.dev/), com 20 testes de lógica no app e 13 testes de integração na API.
 - GitHub Actions (testes automáticos a cada push)
@@ -97,13 +98,14 @@ src/
 └── components/            # Painel, formulários, gráficos, lançamentos, crédito, configurações, diálogos
 server/                    # API REST (ver server/README.md)
 electron/                  # App desktop
-.github/workflows/         # CI: roda os testes do app e da API a cada push
+android/                   # App Android (projeto nativo gerado pelo Capacitor)
+.github/workflows/         # CI (testes a cada push) e compilação do APK Android
 render.yaml                # Configuração pronta para deploy da API no Render
 ```
 
 ## 🚀 Como rodar o projeto
 
-Requisito: **Node.js 20.19 ou mais novo** ([baixe a versão LTS](https://nodejs.org/)). O `npm` já vem junto.
+Requisito: **Node.js 24 ou mais novo** ([baixe a versão LTS](https://nodejs.org/)). O `npm` já vem junto.
 
 Clone este repositório (botão **Code** do GitHub) e, dentro da pasta:
 
@@ -145,6 +147,27 @@ O CrimsonFinance também roda como programa de computador, com [Electron](https:
 
 No app desktop, os dados ficam em `%APPDATA%\CrimsonFinance`, separados dos dados da versão web. Use Exportar/Importar backup para levar seus lançamentos de uma versão para a outra.
 
+## 📱 App Android
+
+O mesmo app roda no Android (8.0 ou mais novo), empacotado com [Capacitor](https://capacitorjs.com/). Ele usa os dados no próprio celular, funciona offline e se adapta ao Android:
+- barra de navegação embaixo da tela;
+- botão "voltar" que fecha diálogos e volta ao Painel antes de sair;
+- backup exportado pelo "Compartilhar" do sistema (Drive, WhatsApp, Arquivos…);
+- ícone adaptativo e tela de abertura próprios.
+
+**Gerar o APK sem instalar nada:** o workflow `.github/workflows/android.yml` compila na nuvem.
+- Na aba **Actions → Android APK → Run workflow**, o APK fica em **Artifacts** ao fim da execução.
+- Ao publicar uma tag `v*` (ex.: `v1.1.0`), o APK é anexado sozinho à release.
+
+**Compilar no próprio PC** (requer [Android Studio](https://developer.android.com/studio)):
+
+```bash
+npm run android:sync   # build do app + cópia para android/
+npm run android:open   # abre no Android Studio → Run
+```
+
+Para instalar o APK no celular, é preciso permitir "instalar apps desconhecidos" para o navegador ou o gerenciador de arquivos. O APK é assinado com chave de depuração: serve para instalar e testar, mas não para publicar na Play Store.
+
 ## 🌐 Deploy
 
 O projeto está pronto para publicação gratuita:
@@ -157,6 +180,7 @@ O projeto está pronto para publicação gratuita:
 - Numa compra parcelada só dá para editar a descrição e a categoria. Para mudar valor, data ou número de parcelas, exclua e lance de novo.
 - A sincronização é manual e por "foto completa" (enviar/baixar), não em tempo real. Em caso de conflito, o usuário escolhe qual versão fica; não há mescla automática de alterações.
 - No plano gratuito, a API leva cerca de 1 minuto para responder depois de 15 minutos sem uso.
+- No Android, a conta na nuvem só conecta a servidores com **HTTPS** (o Android bloqueia `http://` por segurança); o `localhost` do PC não é acessível pelo celular.
 
 ## 📄 Licença
 

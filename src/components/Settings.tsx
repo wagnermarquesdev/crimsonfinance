@@ -59,6 +59,17 @@ export default function Settings({ data }: { data: FinanceData }) {
     }
   }
 
+  async function onExport() {
+    try {
+      await exportBackup();
+      flash('Backup exportado.');
+    } catch (err) {
+      // Android: fechar a janela de compartilhar sem escolher nada não é erro.
+      if (/cancel/i.test((err as Error)?.message ?? '')) return;
+      flash(`Não foi possível exportar: ${(err as Error).message}`, false);
+    }
+  }
+
   async function reset() {
     const ok = await ask({
       title: 'Resetar dados financeiros?',
@@ -99,9 +110,9 @@ export default function Settings({ data }: { data: FinanceData }) {
             <p className="mt-2 text-xs text-zinc-500">Compras feitas depois desse dia entram na fatura do mês seguinte.</p>
           </Card>
           <Card title="Backup">
-            <p className="mb-3 text-xs text-zinc-500">Os dados ficam só neste navegador. Limpar o cache apaga tudo — exporte backups com frequência.</p>
+            <p className="mb-3 text-xs text-zinc-500">Sem conta na nuvem, os dados ficam só neste dispositivo. Limpar os dados do app apaga tudo: exporte backups com frequência.</p>
             <div className="flex flex-wrap gap-2">
-              <button className={btnGhost} onClick={() => exportBackup().then(() => flash('Backup exportado.'))}>Exportar JSON</button>
+              <button className={btnGhost} onClick={onExport}>Exportar JSON</button>
               <button className={btnGhost} onClick={() => fileRef.current?.click()}>Importar JSON</button>
               <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => onImport(e.target.files?.[0])} />
             </div>

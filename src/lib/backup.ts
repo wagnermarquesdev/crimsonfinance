@@ -1,4 +1,5 @@
 import { db } from '../db';
+import { saveTextFile } from './platform';
 
 const APP_ID = 'crimsonfinance';
 const BACKUP_VERSION = 1;
@@ -51,13 +52,7 @@ export async function replaceAllData(backup: BackupFile): Promise<void> {
 
 export async function exportBackup(): Promise<void> {
   const payload = await buildSnapshot();
-  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `crimsonfinance-backup-${payload.exportedAt!.slice(0, 10)}.json`;
-  a.click();
-  URL.revokeObjectURL(url);
+  await saveTextFile(`crimsonfinance-backup-${payload.exportedAt!.slice(0, 10)}.json`, JSON.stringify(payload, null, 2));
 }
 
 export async function importBackup(file: File): Promise<void> {

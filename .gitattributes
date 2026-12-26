@@ -1,0 +1,10 @@
+# Quebras de linha normalizadas no repositório (evita problemas entre Windows e Linux).
+* text=auto
+# Scripts de shell precisam de LF, senão o runner Linux falha com "sh\r: not found".
+gradlew text eol=lf
+*.sh text eol=lf
+*.bat text eol=crlf
+# Binários
+*.png binary
+*.ico binary
+*.jar binary

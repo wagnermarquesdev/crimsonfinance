@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">CrimsonFinance</string>
+    <string name="title_activity_main">CrimsonFinance</string>
+    <string name="package_name">dev.wagnermarques.crimsonfinance</string>
+    <string name="custom_url_scheme">dev.wagnermarques.crimsonfinance</string>
+</resources>
