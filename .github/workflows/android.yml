@@ -36,7 +36,13 @@ jobs:
           distribution: temurin
           java-version: 21
 
-      - uses: android-actions/setup-android@v3
+      # O runner já vem com o Android SDK. Só aceitamos as licenças; o Gradle baixa
+      # sozinho a plataforma e as build-tools que o projeto pedir.
+      - name: Aceitar licenças do Android SDK
+        run: |
+          SDKMANAGER=$(ls -d "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          echo "Usando $SDKMANAGER"
+          yes | "$SDKMANAGER" --licenses > /dev/null || true
 
       - name: Compilar APK
         working-directory: android
